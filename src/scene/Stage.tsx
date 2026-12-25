@@ -29,10 +29,11 @@ function pull(s: Spring, stiff: number, damp: number, dt: number) {
 const clamp = (n: number, m: number) => Math.max(-m, Math.min(m, n));
 
 // The card above its leather pocket: drag to turn, tap to flip, tilt the phone to
-// catch the foil. It slides out of the pocket, and back in to change stock.
-export function Stage({ card, flipped, tucks = 0, onFlip, onLink, onError }: { card: Card; flipped: boolean; tucks?: number; onFlip: () => void; onLink?: (href: string) => void; onError?: (m: string) => void }) {
+// catch the foil. It slides out of the pocket, and back in to change stock
+// or when its owner has changed it.
+export function Stage({ card, flipped, tucks = 0, rev = 0, onFlip, onLink, onError }: { card: Card; flipped: boolean; tucks?: number; rev?: number; onFlip: () => void; onLink?: (href: string) => void; onError?: (m: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
-  const api = useRef<{ set: (c: Card) => void; flip: (b: boolean) => void; tuck: () => void } | null>(null);
+  const api = useRef<{ set: (c: Card, rev: number) => void; flip: (b: boolean) => void; tuck: () => void } | null>(null);
   const flipCb = useRef(onFlip);
   flipCb.current = onFlip;
   const linkCb = useRef(onLink);
@@ -164,15 +165,16 @@ export function Stage({ card, flipped, tucks = 0, onFlip, onLink, onError }: { c
     frame = requestAnimationFrame(draw);
 
     const wait = (ms: number) => new Promise((ok) => setTimeout(ok, calm ? 0 : ms));
-    let want: Card | null = null, busy = false, stock = "";
+    let want: Card | null = null, busy = false, stock = "", wantRev = 0, shownRev = 0;
     api.current = {
-      set: async (c) => {
-        want = c;
+      set: async (c, r) => {
+        want = c; wantRev = r;
         if (busy) return;
         busy = true;
         await fontsReady();
         while (want && live) {
-          const swap = stock !== "" && want.style !== stock;
+          const swap = stock !== "" && (want.style !== stock || wantRev !== shownRev);
+          shownRev = wantRev;
           if (swap) { lift.to = low; idle = 0; await wait(260); }
           const now: Card = want;
           want = null;
@@ -225,10 +227,10 @@ export function Stage({ card, flipped, tucks = 0, onFlip, onLink, onError }: { c
   const first = useRef("");
   useEffect(() => {
     // a new stock answers the tap at once; typing waits for a pause between letters
-    const t = setTimeout(() => api.current?.set(card), first.current === card.style ? 140 : 0);
+    const t = setTimeout(() => api.current?.set(card, rev), first.current === card.style ? 140 : 0);
     first.current = card.style;
     return () => clearTimeout(t);
-  }, [card]);
+  }, [card, rev]);
   useEffect(() => { api.current?.flip(flipped); }, [flipped]);
   useEffect(() => { if (tucks) api.current?.tuck(); }, [tucks]);
 

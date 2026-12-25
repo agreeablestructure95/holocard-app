@@ -1,0 +1,9 @@
+{
+  "name": "holocard-live",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  // no database_id: Cloudflare creates the database on the first deploy
+  "d1_databases": [{ "binding": "DB", "database_name": "holocard-live" }],
+  "ratelimits": [{ "name": "WRITES", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } }],
+  "observability": { "enabled": false }
+}

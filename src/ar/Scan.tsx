@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { readLink } from "../card/codec.ts";
+import { readLink, readLive } from "../card/codec.ts";
 import { actions } from "../card/contact.ts";
 import { fontsReady } from "../card/paint.ts";
 import type { Card } from "../card/types.ts";
@@ -39,11 +39,13 @@ const CAMERA_ERRORS: Record<string, string> = {
   NotReadableError: "Another app is using the camera. Close it and try again.",
 };
 
-export function Scan({ onCard, onSee }: { onCard: (c: Card) => void; onSee: (c: Card) => void }) {
+export function Scan({ onCard, find, onSee }: { onCard: (c: Card) => void; find: (live: string) => Promise<Card>; onSee: (c: Card) => void }) {
   const video = useRef<HTMLVideoElement>(null), host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState(""), [seen, setSeen] = useState<Card | null>(null), [tracking, setTracking] = useState(false), [other, setOther] = useState(false), [tries, setTries] = useState(0);
   const cb = useRef(onCard);
   cb.current = onCard;
+  const look = useRef(find), [wait, setWait] = useState("");
+  look.current = find;
 
   useEffect(() => {
     let live = true, stream: MediaStream | null = null, tracker: Tracker | null = null, frame = 0;
@@ -83,13 +85,21 @@ export function Scan({ onCard, onSee }: { onCard: (c: Card) => void; onSee: (c: 
 
     const sight = ({ text: t, corners, at: now }: { text: string; corners: { x: number; y: number }[]; at: number }) => {
       if (t !== text) {
-        const card = readLink(t);
-        setOther(!card);
-        if (!card) return;
-        text = t; pose = null; rise = 0;
-        setSeen(card);
-        cb.current(card);
-        void dress(card);
+        const code = readLive(t), card = code ? null : readLink(t);
+        setOther(!card && !code);
+        if (!card && !code) return;
+        text = t; pose = null; rise = 0; ready = false;
+        setSeen(card); setWait("");
+        if (card) { cb.current(card); void dress(card); }
+        else {
+          // a live card: the code only says where the latest version is
+          setWait("Getting the card");
+          look.current(code!).then((c) => { if (!live || text !== t) return; setWait(""); setSeen(c); void dress(c); }, (e: Error) => {
+            if (!live || text !== t) return;
+            setWait(e.message);
+            setTimeout(() => { if (text === t) text = ""; }, 4000); // then try again
+          });
+        }
       }
       const W = v.videoWidth, H = v.videoHeight, p = poseFromCorners(corners, guessFocal(W, H), W / 2, H / 2, now - at < HOLD ? pose : null);
       if (!p || p.error > 12) return;
@@ -185,7 +195,7 @@ export function Scan({ onCard, onSee }: { onCard: (c: Card) => void; onSee: (c: 
         <>
           {!tracking && !seen && <div className="aim" aria-hidden="true"><i /><i /><i /><i /></div>}
           <div className="scan-note" data-slim={tracking || undefined} role="status">
-            {tracking && seen ? (
+            {wait ? <p>{wait}</p> : tracking && seen ? (
               <><p><b>{seen.name}</b><span>Kept in your cards</span></p><button className="btn" onClick={() => onSee(seen)}>Open card</button></>
             ) : other ? <p>That QR code isn't a HoloCard.</p>
               : seen ? <><p>Point at the QR code to bring the card back.</p><button className="btn" onClick={() => onSee(seen)}>Open card</button></>

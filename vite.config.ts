@@ -1,10 +1,11 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   base: "./", // works on GitHub Pages and inside the Android app
   worker: { format: "es" },
+  test: { env: { VITE_LIVE_SERVER: "https://live.test" }, exclude: ["server/node_modules/**", "node_modules/**"] },
   build: { target: "es2022", chunkSizeWarningLimit: 900 },
   plugins: [
     react(),

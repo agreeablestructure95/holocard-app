@@ -11,6 +11,7 @@ export type Card = Record<Field, string> & {
   style: StyleId;
   tone: number; // which of the style's three stocks
   photo?: string; // small image as a data URL; never in the QR code
+  live?: string; // the code of a live card, whose link always shows the latest version
 };
 
 export const EMPTY: Card = {

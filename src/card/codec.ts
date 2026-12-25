@@ -1,4 +1,5 @@
-// A card travels inside its own link, so there is no account and no database.
+// A card travels inside its own link, so it needs no account and no database.
+// (Live cards, in live.ts, put a short secret in the link instead.)
 //
 // The bytes are: version, style and tone, then the fields, deflated with a
 // dictionary of phrases that business cards share. In a QR code they are
@@ -27,8 +28,12 @@ export function clean(card: Partial<Card>): Card {
   if (!STYLE_IDS.includes(out.style)) out.style = "engraved";
   out.tone = Math.min(2, Math.max(0, Math.trunc(Number(out.tone) || 0)));
   if (out.photo && !/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]{1,40000}$/.test(out.photo)) delete out.photo;
+  if (out.live && !isLive(out.live)) delete out.live;
   return out;
 }
+
+// 42 digits: a version byte of 2, then the 16-byte secret
+export const isLive = (s: string) => /^\d{42}$/.test(s) && fromDigits(s)?.[0] === 2;
 
 export function pack(card: Card): Uint8Array {
   const c = clean(card);
@@ -85,25 +90,41 @@ export function fromDigits(s: string): Uint8Array | null {
   return Uint8Array.from(out);
 }
 
-const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const unb64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+export const b64url = (b: Uint8Array) => btoa(Array.from(b, (n) => String.fromCharCode(n)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const unb64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
 // ----- links ----------------------------------------------------------------
-export const qrLink = (card: Card) => `${BASE}#${toDigits(pack(card))}`;
+export const codeOf = (card: Card) => card.live ?? toDigits(pack(card));
+export const qrLink = (card: Card) => `${BASE}#${codeOf(card)}`;
 
 // The link for messages can afford the photo.
-export function shareLink(card: Card): string {
+export const shareLink = (card: Card) => (card.live ? qrLink(card) : staticLink(card));
+export function staticLink(card: Card): string {
   const m = card.photo && /^data:image\/(webp|jpeg);base64,(.+)$/.exec(card.photo);
   const photo = m ? `.${m[1][0]}${m[2].replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}` : "";
   return `${BASE}#c${b64url(pack(card))}${photo}`;
 }
 
-export function readLink(link: string): Card | null {
+function hashOf(link: string): string | null {
   const at = link.indexOf("#");
   if (at < 0) return null;
   const head = link.slice(0, at);
   if (head && !/\/holocard-app\/$/.test(head) && !/^(https?:\/\/)?localhost(:\d+)?\/$/.test(head)) return null;
-  const hash = link.slice(at + 1);
+  return link.slice(at + 1);
+}
+
+// the code of a live card, or null
+export function readLive(link: string): string | null {
+  const hash = hashOf(link);
+  return hash && isLive(hash) ? hash : null;
+}
+// an owner's private link, for editing a card on another device
+export const ownerLink = (key: string) => `${BASE}#edit-${key}`;
+export const readOwner = (link: string) => /^edit-([\w-]{43})$/.exec(hashOf(link) ?? "")?.[1] ?? null;
+
+export function readLink(link: string): Card | null {
+  const hash = hashOf(link);
+  if (hash === null) return null;
   try {
     if (/^\d+$/.test(hash)) {
       const b = fromDigits(hash);

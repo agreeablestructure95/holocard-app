@@ -144,7 +144,7 @@ legend + .field, legend + .pair .field { margin-top: 0; }
 .scan-note .btn { flex: none; }
 .scan-note.solid { bottom: 50%; transform: translate(-50%, 50%); flex-direction: column; align-items: start; padding: 24px; }
 
-.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 24px); background: var(--gold); color: var(--stamp); font-weight: 500; border-radius: 9px; padding: 11px 18px; max-width: calc(100% - 32px); opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.4s var(--ease); z-index: 5; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 24px); background: var(--gold); color: var(--stamp); font-weight: 500; border-radius: 9px; padding: 11px 18px; width: max-content; max-width: calc(100% - 32px); opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.4s var(--ease); z-index: 5; }
 .toast[data-on] { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 880px) {
@@ -173,3 +173,20 @@ legend + .field, legend + .pair .field { margin-top: 0; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .panel > .about a { color: var(--gold); }
+
+/* ----- live cards ----------------------------------------------------------- */
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.kinds button { text-align: left; background: var(--well); border: 1.5px solid var(--line); border-radius: 3px; padding: 14px 16px; }
+.kinds button[aria-checked="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.kinds b, .kinds span { display: block; }
+.kinds b { font-weight: 500; }
+.kinds span { color: var(--soft); font-size: 14px; line-height: 1.5; margin-top: 4px; }
+.keyring { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 18px; }
+/* stays in sight while there are edits that nobody else can see */
+.unsent { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; padding: 14px 16px; border: 1px solid var(--gold); border-radius: 5px; background: var(--flap); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); animation: rise 0.45s var(--ease); }
+.unsent p { margin: 0; line-height: 1.4; }
+.unsent .row { margin: 0; }
+.code .row { justify-content: center; }
+.status { color: var(--soft); font-size: 14px; margin-top: 14px; }
+.slip p.news { color: var(--gold); justify-content: flex-start; }
+@media (max-width: 460px) { .kinds { grid-template-columns: 1fr; } .unsent .btn { flex: 1 1 auto; } }
