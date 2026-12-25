@@ -43,9 +43,15 @@ sees "Asha Menon"; sees "Save contact"; sleep 4; shot 2-card
 adb shell input keyevent KEYCODE_BACK
 sees "Hand it out"; shot 3-back
 
+# a demo card kept on the live server
+adb shell "am start -W -a android.intent.action.VIEW -d 'https://agreeablestructure95.github.io/holocard-app/#009223428924475970720636685080711876685133' $app"
+sees "Leela Rao"; sees "Live card"; sleep 3; shot 4-live
+adb shell input keyevent KEYCODE_BACK
+sees "Hand it out"
+
 adb shell pm grant $app android.permission.CAMERA
 tap "Scan"
-sees "Point the camera"; sleep 3; shot 4-scan
+sees "Point the camera"; sleep 3; shot 5-scan
 
 adb logcat -d > shots/log.txt
 adb shell dumpsys window displays | grep -iE "mode|refresh" | head -5 || true
