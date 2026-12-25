@@ -1,138 +1,64 @@
-# 🌟 HoloCard - AR Business Card Maker
+# HoloCard
 
-> **Your Business, Holographically**
+Business cards you can turn over in your hand on a screen, hand out as a QR code, and watch stand up in AR when someone points a phone at them. It runs in the browser and as an Android app, with no account and no server.
 
-[![Deploy Status](https://img.shields.io/badge/deploy-ready-brightgreen)](https://vercel.com)
-[![Mobile Ready](https://img.shields.io/badge/mobile-optimized-blue)](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)
-[![AR Enabled](https://img.shields.io/badge/AR-WebXR%20%7C%20Three.js-purple)](https://immersiveweb.dev/)
+**[Open the web app](https://agreeablestructure95.github.io/holocard-app/)** | **[Download the Android app](https://github.com/agreeablestructure95/holocard-app/releases/latest/download/HoloCard.apk)** (Android 8 or later)
 
-A cutting-edge, **mobile-first** web application that creates **AR-enabled business cards** with instant QR code sharing and real-time 3D overlays. Works perfectly on all phones and can be installed as a native app.
+![Making a card](docs/make.jpg)
+![A received card, the AR view and the card case](docs/phone.jpg)
 
-## 📱 Live Demo
-🚀 **[Try HoloCard Live](https://your-app.vercel.app)** (Deploy to get this link!)
+*The middle picture is the AR view running on a synthetic camera feed, the one used for testing.*
 
-## ✨ Features
+## What it does
 
-- 🔐 **Google OAuth Authentication** - Secure one-click sign-in
-- 👤 **Smart Profile Editor** - Drag & drop image upload with focus-friendly inputs  
-- 📱 **Mobile-First Design** - Responsive UI that feels native on phones
-- 🥽 **WebAR Experience** - 3D business card viewer with touch controls
-- 📊 **QR Code Sharing** - Instant sharing between phones
-- ⚡ **PWA Ready** - Install as native app on any device
-- 🌐 **Global CDN** - Lightning-fast loading worldwide
+- **Make** a card in one of five stocks: engraved, letterpress, deco foil, index card or prism. The card is a lit 3D object; its gilt and foil react as you turn it.
+- **Tap what is printed.** The phone number, email and profiles on the back of the card are links.
+- **Hand it out** as a link, a QR code, or front and back print files (88 × 55 mm, 508 dpi).
+- **Scan** a card's code and the card lifts off the paper, with buttons to call, email or open a profile.
+- **Keep** cards in a case on your own device, and save any of them to your contacts.
 
-## 🛠️ Tech Stack
+## How it works
 
-### Frontend
-- **React 18** + **Vite** - Modern, fast development
-- **TailwindCSS** - Mobile-first styling
-- **Three.js** - 3D graphics and AR rendering
-- Google Identity Services
-- 8th Wall WebAR / MindAR.js
-- QR Code generation
+**The card is the link.** There is no database. The fields are packed, deflated against a fixed dictionary and written into the part of the URL after `#`, which browsers never send to a server. QR codes store the same bytes as decimal digits, because a QR code packs digits more tightly than mixed text. A photo is too big for a QR code, so it travels only in shared links.
 
-### Backend
-- Node.js + Express
-- PostgreSQL
-- JWT Authentication
-- Cloudinary (image storage)
-- Google OAuth validation
+**AR without an AR framework.** WebXR is missing on iPhones, so the scanner does the work itself:
 
-## 📱 Quick Start
+1. A worker finds the QR code in the video with jsQR, then searches only around its last position.
+2. The four corners give a homography, and Gauss-Newton refines that into a position and rotation.
+3. A one-euro filter removes jitter, and Three.js draws the card over the video with a matching camera.
 
-### Prerequisites
-- Node.js 18+
-- PostgreSQL database
-- Google OAuth credentials
-- Cloudinary account (optional)
-- 8th Wall account (optional)
+**Foil is a shader.** Holographic foil is treated as a diffraction grating, so its hue depends on the angle between eye, light and grating. Gilt uses the same path with one colour and a travelling sheen.
 
-### Local Development
+**Smoothness.** Interface motion uses only transforms and opacity. The card runs on springs with a fixed time step, so it moves the same at 60 or 120 Hz, and repainting is split across frames. If a device falls behind, resolution drops before frame rate does. The Android app asks for the fastest mode the screen offers. iPhone browsers may still cap web pages at 60.
 
-1. **Clone and Install**
-```bash
-cd holocard-app
+**Cards come from strangers.** Every link on a card is rebuilt from its parts and can only be `https`, `http`, `tel` or `mailto`. Damaged or oversized links are rejected.
+
+## Tested
+
+| What | Result |
+|---|---|
+| AR on synthetic 1280 × 720 video, 7 poses, both orientations | 6 of 7 tracked, median worst-corner error 0.9 to 1.5 px |
+| The pose it misses | Code 10 times its own width away |
+| Unit tests | Card round trips, junk links, unsafe links, contact files, pose recovery |
+| Android | Each build is installed on an emulator, opened from a card link, and checked for crashes |
+
+Not measured: AR accuracy and frame rate on real phones. The camera's field of view is assumed to be 65°, so depth is approximate on lenses that differ much from that.
+
+## Trade-offs
+
+- A card cannot be edited after it is handed out. Changing it makes a new link and code, and printed ones keep the old details.
+- Anyone with the link or code can read the card.
+- Kept cards live in one browser or app and are not synced.
+
+## Run it
+
+```sh
 npm install
+npm run dev        # the web app
+npm test
+npm run build && npx cap sync android && cd android && ./gradlew assembleDebug
 ```
 
-2. **Database Setup**
-```bash
-# Create PostgreSQL database
-psql -c "CREATE DATABASE holocard_dev;"
+The first version, a Node and PostgreSQL backend, is on the [`archive`](https://github.com/agreeablestructure95/holocard-app/tree/archive) branch.
 
-# Run migrations
-psql -d holocard_dev -f database/migrations.sql
-```
-
-3. **Environment Setup**
-```bash
-# Backend
-cp backend/.env.example backend/.env
-# Fill in your credentials
-
-# Frontend
-cp frontend/.env.example frontend/.env
-# Fill in your credentials
-```
-
-4. **Start Development Servers**
-```bash
-# Terminal 1 - Backend
-cd backend
-npm run dev
-
-# Terminal 2 - Frontend
-cd frontend
-npm run dev
-
-# Terminal 3 - HTTPS Tunnel (for AR testing)
-npx ngrok http 5173
-```
-
-5. **Test on Mobile**
-- Use ngrok HTTPS URL on two different phones
-- Sign in with different Google accounts
-- Test AR functionality
-
-## 🚀 Deployment
-
-### Frontend (Vercel/Netlify)
-```bash
-cd frontend
-npm run build
-# Deploy dist/ folder
-```
-
-### Backend (Render/Railway)
-```bash
-cd backend
-# Deploy with provided Dockerfile
-```
-
-### Database
-- Use free PostgreSQL from Railway, Render, or Neon
-- Run migration SQL from `database/migrations.sql`
-
-## 📋 Testing Checklist
-
-- [ ] Google OAuth login works on mobile
-- [ ] Profile creation and editing
-- [ ] Image upload and preview
-- [ ] QR code generation and sharing
-- [ ] Public card page loads correctly
-- [ ] AR overlay works on two different phones
-- [ ] Tap-to-place, pinch-to-scale, drag-to-move interactions
-- [ ] 8th Wall primary, MindAR fallback
-
-## 🔒 Security Features
-
-- JWT-based session management
-- Google token validation
-- CORS protection
-- Rate limiting
-- Input validation
-- Secure cookie handling
-
-## 📄 License
-
-MIT License - see LICENSE file for details
+MIT licence.

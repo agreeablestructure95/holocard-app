@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Installs the APK on an emulator, opens a card from a link, and fails if the
+# app crashes, logs a script error or doesn't show the card.
+set -euo pipefail
+app=io.github.agreeablestructure95.holocard
+mkdir -p shots
+shot() { adb exec-out screencap -p > "shots/$1.png"; }
+sees() { # is this text on the screen?
+  for _ in $(seq 1 12); do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    if adb shell cat /sdcard/ui.xml | tee shots/ui.xml | grep -qF "$1"; then echo "ok: $1"; return; fi
+    sleep 3
+  done
+  echo "missing: $1"; shot missing; adb logcat -d | grep -E "Capacitor|chromium|AndroidRuntime" | tail -60; exit 1
+}
+adb install HoloCard.apk
+adb logcat -c
+adb shell am start -W -n $app/.MainActivity
+sees "Hand it out"; sleep 4; shot 1-make
+
+link=$(node --experimental-strip-types --input-type=module -e '
+  import { shareLink } from "./src/card/codec.ts"; import { SAMPLE } from "./src/card/types.ts";
+  process.stdout.write(shareLink({ ...SAMPLE, name: "Asha Menon" }));')
+adb shell "am start -W -a android.intent.action.VIEW -d '$link' $app"
+sees "Asha Menon"; sees "Save contact"; sleep 4; shot 2-card
+
+adb shell pm grant $app android.permission.CAMERA
+adb shell "am start -W -n $app/.MainActivity"
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 3-back
+adb shell pidof $app || echo "the back button closed the app, as it should from the first page"
+
+adb logcat -d > shots/log.txt
+adb shell dumpsys window displays | grep -iE "mode|refresh" | head -5 || true
+if grep -E "FATAL EXCEPTION|Capacitor/Console: .*(Error|Uncaught)" shots/log.txt; then exit 1; fi
