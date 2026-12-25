@@ -57,8 +57,9 @@ export function Stage({ card, flipped, tucks = 0, rev = 0, onFlip, onLink, onErr
     const sc = document.createElement("canvas");
     sc.width = 256; sc.height = 192;
     const sx = sc.getContext("2d")!;
-    sx.filter = "blur(18px)";
-    sx.fillStyle = "rgba(0,0,0,.72)"; sx.fillRect(44, 44, 168, 104);
+    // a blurred box as the shadow of one drawn off the canvas: Safari has no canvas filters
+    sx.shadowColor = "rgba(0,0,0,.72)"; sx.shadowBlur = 36; sx.shadowOffsetX = 1000;
+    sx.fillStyle = "#000"; sx.fillRect(44 - 1000, 44, 168, 104);
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.44, 1.85), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
     shadow.position.z = -0.5;
     shadow.visible = false;
