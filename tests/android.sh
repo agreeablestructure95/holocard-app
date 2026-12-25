@@ -13,6 +13,19 @@ sees() { # is this text on the screen?
   done
   echo "missing: $1"; shot missing; adb logcat -d | grep -E "Capacitor|chromium|AndroidRuntime" | tail -60; exit 1
 }
+tap() { # the middle of the first thing with exactly this text
+  local at
+  at=$(python3 - "$1" <<'PY'
+import re, sys
+for node in re.findall(r"<node [^>]*>", open("shots/ui.xml", encoding="utf8").read()):
+    if f'text="{sys.argv[1]}"' in node or f'content-desc="{sys.argv[1]}"' in node:
+        a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        print((a + c) // 2, (b + d) // 2)
+        break
+PY
+)
+  adb shell input tap $at
+}
 adb install HoloCard.apk
 adb logcat -c
 adb shell am start -W -n $app/.MainActivity
@@ -24,10 +37,12 @@ link=$(node --experimental-strip-types --input-type=module -e '
 adb shell "am start -W -a android.intent.action.VIEW -d '$link' $app"
 sees "Asha Menon"; sees "Save contact"; sleep 4; shot 2-card
 
+adb shell input keyevent KEYCODE_BACK
+sees "Hand it out"; shot 3-back
+
 adb shell pm grant $app android.permission.CAMERA
-adb shell "am start -W -n $app/.MainActivity"
-adb shell input keyevent KEYCODE_BACK; sleep 3; shot 3-back
-adb shell pidof $app || echo "the back button closed the app, as it should from the first page"
+tap "Scan"
+sees "Point the camera"; sleep 3; shot 4-scan
 
 adb logcat -d > shots/log.txt
 adb shell dumpsys window displays | grep -iE "mode|refresh" | head -5 || true

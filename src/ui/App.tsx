@@ -38,7 +38,14 @@ export function App() {
     addEventListener("hashchange", on);
     if (isApp) {
       void Native.addListener("appUrlOpen", ({ url }) => { if (readLink(url)) location.hash = url.slice(url.indexOf("#") + 1); });
-      void Native.addListener("backButton", ({ canGoBack }) => (canGoBack ? history.back() : Native.exitApp()));
+      void Native.addListener("backButton", () => {
+        const box = document.querySelector<HTMLDialogElement>("dialog[open]"), was = location.hash;
+        if (box) return box.close();
+        if (view().at === "make") return void Native.exitApp();
+        // a card opened from a link has nothing behind it, so go to the first page
+        history.back();
+        setTimeout(() => { if (location.hash === was) location.hash = "#/"; }, 150);
+      });
     }
     return () => removeEventListener("hashchange", on);
   }, []);
