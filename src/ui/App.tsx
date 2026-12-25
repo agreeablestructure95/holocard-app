@@ -183,7 +183,7 @@ function Make({ card, onChange, say }: { card: Card; onChange: (c: Card) => void
           </div>
           {named ? <p className="about">Print files are 88 × 55 mm PNGs at 508 dpi, front and back. {card.style === "engraved" ? "Gilt prints as flat gold. " : card.style === "foil" ? "Foil prints as flat silver. " : ""}The QR code holds {pack(card).length} bytes.</p> : <p className="about">Add your name first.</p>}
         </fieldset>
-        {!isApp && <p className="about">HoloCard is also an Android app. <a href="https://github.com/agreeablestructure95/holocard-app/releases/latest/download/HoloCard.apk">Download the APK</a> or <a href="https://github.com/agreeablestructure95/holocard-app" target="_blank" rel="noreferrer">read the code</a>.</p>}
+        {!isApp && <p className="about">HoloCard is open source. <a href="https://github.com/agreeablestructure95/holocard-app" target="_blank" rel="noreferrer">Read the code</a>.</p>}
       </form>
       {code && <Code matrix={code} name={card.name} onClose={() => setCode(null)} />}
     </div>

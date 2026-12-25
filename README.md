@@ -2,7 +2,9 @@
 
 Business cards you can turn over in your hand on a screen, hand out as a QR code, and watch stand up in AR when someone points a phone at them. It runs in the browser and as an Android app, with no account and no server.
 
-**[Open the web app](https://agreeablestructure95.github.io/holocard-app/)** | **[Download the Android app](https://github.com/agreeablestructure95/holocard-app/releases/latest/download/HoloCard.apk)** (Android 8 or later)
+**[Open the web app](https://agreeablestructure95.github.io/holocard-app/)**
+
+The Android app needs Android 8 or later. Build it with the commands below.
 
 ![Making a card](docs/make.jpg)
 ![A received card, the AR view and the card case](docs/phone.jpg)
