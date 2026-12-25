@@ -26,6 +26,9 @@ PY
 )
   adb shell input tap $at
 }
+# a slow emulator can put "Pixel Launcher isn't responding" over the app; our own
+# freezes and crashes are still caught in the log at the end
+adb shell settings put global hide_error_dialogs 1
 adb install HoloCard.apk
 adb logcat -c
 adb shell am start -W -n $app/.MainActivity
@@ -46,4 +49,4 @@ sees "Point the camera"; sleep 3; shot 4-scan
 
 adb logcat -d > shots/log.txt
 adb shell dumpsys window displays | grep -iE "mode|refresh" | head -5 || true
-if grep -E "FATAL EXCEPTION|Capacitor/Console: .*(Error|Uncaught)" shots/log.txt; then exit 1; fi
+if grep -E "FATAL EXCEPTION|ANR in $app|Capacitor/Console: .*(Error|Uncaught)" shots/log.txt; then exit 1; fi
