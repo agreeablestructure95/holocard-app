@@ -240,6 +240,7 @@ function Make({ card, onChange, own, say }: { card: Card; onChange: (c: Card) =>
             </div>
           )}
         </fieldset>
+        <p className="about">What is kept: your cards are saved on this device. A live card is also kept on a server, encrypted with a key that is only in its link, until you take it down. There are no accounts, cookies or trackers.</p>
         {!isApp && <p className="about">HoloCard is also an Android app. <a href="https://github.com/agreeablestructure95/holocard-app/releases/latest/download/HoloCard.apk">Download the APK</a> or <a href="https://github.com/agreeablestructure95/holocard-app" target="_blank" rel="noreferrer">read the code</a>.</p>}
         {!fixed && own.owner && (own.clash || own.dirty) && (
           <div className="unsent" role="status">
