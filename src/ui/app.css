@@ -198,3 +198,5 @@ legend + .field, legend + .pair .field { margin-top: 0; }
   ::view-transition-group(project) { animation-duration: .42s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
   ::view-transition-old(project), ::view-transition-new(project) { height: 100%; object-fit: cover; object-position: top; }
 }
+
+@media (pointer: coarse) { nav a, .brand, main button, main .btn { min-height: 44px; } nav a, .brand { display: inline-flex; align-items: center; justify-content: center; } }
