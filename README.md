@@ -75,4 +75,4 @@ npm run build && npx cap sync android && cd android && ./gradlew assembleDebug
 
 The first version, a Node and PostgreSQL backend, is on the [`archive`](https://github.com/agreeablestructure95/holocard-app/tree/archive) branch.
 
-MIT licence.
+MIT licence. Built by [Siddharth T. Selvan](https://agreeablestructure95.github.io/), with Claude as a coding assistant.
