@@ -100,6 +100,16 @@ describe("live cards", () => {
     expect(await go("cards/short", "GET")).toBe(404);
     expect(await go(`cards/${id}`, "POST", "{}")).toBe(405);
   });
+  it("stops at the daily limit for new cards, and still saves the ones that exist", async () => {
+    const key = newKey(); expect(await publish(key, 0, SAMPLE)).toBe(1);
+    const add = db.prepare("INSERT INTO cards VALUES (?, 'x', 1, ?, 1, 'x')");
+    for (let i = 0; i < 998; i++) add.run(`fill${i}`, Date.now());
+    expect(await publish(newKey(), 0, SAMPLE)).toBe(1);
+    const late = newKey(); await expect(publish(late, 0, SAMPLE)).rejects.toThrow();
+    expect(db.prepare("SELECT count(*) AS n FROM cards").get()).toEqual({ n: 1000 });
+    expect(await publish(key, 1, SAMPLE)).toBe(2);
+    db.exec("UPDATE cards SET made = 0"); expect(await publish(late, 0, SAMPLE)).toBe(1);
+  });
   it("links are told apart, and the code is smaller", async () => {
     const key = newKey(), live = await liveCode(key), card = { ...SAMPLE, live };
     expect(readLive(qrLink(card))).toBe(live);

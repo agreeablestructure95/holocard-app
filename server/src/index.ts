@@ -69,9 +69,8 @@ async function handle(req: Request, env: Env): Promise<Response> {
   const sent = await body(req);
   if (!sent || !isRev(sent.rev) || typeof sent.data !== "string" || !/^[\w-]{40,}$/.test(sent.data) || sent.data.length > MOST) return fail(400, "bad card");
   if (sent.rev === 0) {
-    const today = await env.DB.prepare("SELECT count(*) AS n FROM cards WHERE made > ?").bind(now - 86_400_000).first<{ n: number }>();
-    if ((today?.n ?? 0) >= NEW_PER_DAY) return fail(503, "too many new cards today");
-    const made = await env.DB.prepare("INSERT INTO cards (id, owner, rev, made, at, data) VALUES (?, ?, 1, ?, ?, ?) ON CONFLICT DO NOTHING").bind(id, owner, now, now, sent.data).run();
+    // the daily limit is checked inside the insert: one trip to the database, and two cards at once can't both take the last place
+    const made = await env.DB.prepare("INSERT INTO cards (id, owner, rev, made, at, data) SELECT ?, ?, 1, ?, ?, ? WHERE (SELECT count(*) FROM cards WHERE made > ?) < ? ON CONFLICT DO NOTHING").bind(id, owner, now, now, sent.data, now - 86_400_000, NEW_PER_DAY).run();
     if (made.meta.changes) return json({ rev: 1, at: now }, 201);
   } else {
     // only over the version the owner last saw, so two devices can't silently overwrite each other
@@ -79,7 +78,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (done.meta.changes) return json({ rev: sent.rev + 1, at: now });
   }
   const row = await env.DB.prepare("SELECT owner, rev, data FROM cards WHERE id = ?").bind(id).first<Row>();
-  if (!row) return fail(404, "no such card");
+  if (!row) return sent.rev === 0 ? fail(503, "too many new cards today") : fail(404, "no such card");
   if (row.owner !== owner) return fail(403, "not your card");
   return row.data === null ? fail(410, "taken down") : json({ error: "changed elsewhere", rev: row.rev }, 409);
 }
